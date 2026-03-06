@@ -1,0 +1,85 @@
+package com.epam.employee_management.service;
+
+import com.epam.employee_management.model.Employee;
+import com.epam.employee_management.repository.EmployeeRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/**
+ * Unit tests for EmployeeService class.
+ * Tests business logic with mocked dependencies.
+ */
+@ExtendWith(MockitoExtension.class)
+class EmployeeServiceTest {
+
+    private static final String VALID_NAME = "John Doe";
+    private static final String VALID_DESIGNATION = "Software Engineer";
+    private static final Long GENERATED_ID = 1L;
+
+    @Mock
+    private EmployeeRepository employeeRepository;
+
+    @InjectMocks
+    private EmployeeService employeeService;
+
+    private Employee inputEmployee;
+    private Employee savedEmployee;
+
+    @BeforeEach
+    void setUp() {
+        inputEmployee = new Employee(VALID_NAME, VALID_DESIGNATION);
+        savedEmployee = new Employee(VALID_NAME, VALID_DESIGNATION);
+        savedEmployee.setId(GENERATED_ID);
+    }
+
+    @Test
+    @DisplayName("Should create employee successfully when valid employee provided")
+    void shouldCreateEmployeeWhenValidEmployeeProvided() {
+        when(employeeRepository.save(any(Employee.class))).thenReturn(savedEmployee);
+        Employee result = employeeService.createEmployee(inputEmployee);
+        assertNotNull(result);
+        assertEquals(GENERATED_ID, result.getId());
+        assertEquals(VALID_NAME, result.getEmployeeName());
+        assertEquals(VALID_DESIGNATION, result.getEmployeeDesignation());
+        verify(employeeRepository, times(1)).save(inputEmployee);
+    }
+
+    @Test
+    @DisplayName("Should delegate to repository when create employee called")
+    void shouldDelegateToRepositoryWhenCreateEmployeeCalled() {
+        when(employeeRepository.save(any(Employee.class))).thenReturn(savedEmployee);
+        employeeService.createEmployee(inputEmployee);
+        verify(employeeRepository, times(1)).save(inputEmployee);
+        verifyNoMoreInteractions(employeeRepository);
+    }
+
+    @Test
+    @DisplayName("Should propagate repository exceptions")
+    void shouldPropagateExceptionWhenRepositoryThrowsException() {
+        RuntimeException repositoryException = new RuntimeException("Database connection failed");
+        when(employeeRepository.save(any(Employee.class))).thenThrow(repositoryException);
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            employeeService.createEmployee(inputEmployee);
+        });
+        assertEquals("Database connection failed", exception.getMessage());
+        verify(employeeRepository, times(1)).save(inputEmployee);
+    }
+
+    @Test
+    @DisplayName("Should handle repository returning null")
+    void shouldHandleNullResultWhenRepositoryReturnsNull() {
+        when(employeeRepository.save(any(Employee.class))).thenReturn(null);
+        Employee result = employeeService.createEmployee(inputEmployee);
+        assertNull(result);
+        verify(employeeRepository, times(1)).save(inputEmployee);
+    }
+}
