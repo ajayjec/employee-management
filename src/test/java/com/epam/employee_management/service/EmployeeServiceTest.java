@@ -1,5 +1,6 @@
 package com.epam.employee_management.service;
 
+import com.epam.employee_management.exception.EmployeeNotFoundException;
 import com.epam.employee_management.model.Employee;
 import com.epam.employee_management.repository.EmployeeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,5 +82,36 @@ class EmployeeServiceTest {
         Employee result = employeeService.createEmployee(inputEmployee);
         assertNull(result);
         verify(employeeRepository, times(1)).save(inputEmployee);
+    }
+
+    // -------------------------------------------------------------------------
+    // deleteEmployee tests
+    // -------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Should delete employee successfully when valid ID provided")
+    void shouldDeleteEmployeeWhenValidIdProvided() {
+        when(employeeRepository.existsById(GENERATED_ID)).thenReturn(true);
+        doNothing().when(employeeRepository).deleteById(GENERATED_ID);
+
+        employeeService.deleteEmployee(GENERATED_ID);
+
+        verify(employeeRepository, times(1)).existsById(GENERATED_ID);
+        verify(employeeRepository, times(1)).deleteById(GENERATED_ID);
+    }
+
+    @Test
+    @DisplayName("Should throw EmployeeNotFoundException when employee not found for delete")
+    void shouldThrowExceptionWhenEmployeeNotFoundForDelete() {
+        when(employeeRepository.existsById(GENERATED_ID)).thenReturn(false);
+
+        EmployeeNotFoundException exception = assertThrows(
+            EmployeeNotFoundException.class,
+            () -> employeeService.deleteEmployee(GENERATED_ID)
+        );
+
+        assertEquals("Employee with id " + GENERATED_ID + " not found", exception.getMessage());
+        verify(employeeRepository, times(1)).existsById(GENERATED_ID);
+        verify(employeeRepository, never()).deleteById(any());
     }
 }

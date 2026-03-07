@@ -4,6 +4,8 @@ import com.epam.employee_management.model.Employee;
 import com.epam.employee_management.service.EmployeeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,5 +43,19 @@ public class EmployeeController {
             @RequestBody Employee employee) {
         Employee savedEmployee = employeeService.createEmployee(employee);
         return new ResponseEntity<>(savedEmployee, HttpStatus.CREATED);
+    }
+
+    /**
+     * Deletes an employee record by ID.
+     *
+     * DELETE /api/employees/{id}
+     *
+     * @param id the unique identifier of the employee to delete
+     * @return HTTP 204 No Content on success, or 404 if employee not found
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteEmployee(@PathVariable Long id) {
+        employeeService.deleteEmployee(id);
+        return ResponseEntity.noContent().build();
     }
 }
