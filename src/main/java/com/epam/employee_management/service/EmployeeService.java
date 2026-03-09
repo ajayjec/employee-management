@@ -34,6 +34,30 @@ public class EmployeeService {
     }
 
     /**
+     * Finds and retrieves an employee record by its unique ID.
+     * Performs a database lookup to fetch the employee details.
+     * 
+     * This method supports the core search functionality required by HR users
+     * and managers to quickly locate and view employee information.
+     *
+     * @param id the unique identifier of the employee to search for
+     * @return the employee record if found
+     * @throws EmployeeNotFoundException when no employee is found for the given ID
+     * @throws IllegalArgumentException when the provided ID is null
+     * 
+     * @since 1.1.0
+     * @author EPAM Development Team
+     */
+    public Employee findEmployeeById(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Employee ID cannot be null");
+        }
+        
+        return employeeRepository.findById(id)
+            .orElseThrow(() -> new EmployeeNotFoundException(id));
+    }
+
+    /**
      * Deletes an employee record by its unique ID.
      * Throws {@link EmployeeNotFoundException} if the employee does not exist.
      *

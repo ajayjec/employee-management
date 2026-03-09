@@ -3,8 +3,10 @@ info:
   title: Employee Management API
   description: |
     REST API for managing employee records in the employee management system.
-    This API provides endpoints to create and delete employee records.
-  version: 1.0.0
+    This API provides endpoints to create, search, and delete employee records.
+    
+    **New in v1.1.0**: Added employee search functionality by ID.
+  version: 1.1.0
   contact:
     name: EPAM Employee Management Team
     email: support@epam.com
@@ -82,6 +84,95 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
   /api/employees/{id}:
+    get:
+      summary: Search for an employee by ID
+      description: |
+        Retrieves detailed information about a specific employee using their unique identifier.
+        This endpoint enables HR users and managers to quickly locate and view employee details
+        for various management operations.
+        
+        **New in v1.1.0**: Implements core search functionality as per SCRUM-4 requirements.
+      operationId: searchEmployeeById
+      tags:
+        - Employees
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The unique identifier of the employee to search for
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          examples:
+            existing_employee:
+              summary: Valid employee ID
+              description: Search for an existing employee
+              value: 1
+            another_employee:
+              summary: Another valid employee ID
+              description: Search for a different employee
+              value: 42
+      responses:
+        '200':
+          description: Employee found and returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+              examples:
+                found_employee:
+                  summary: Successfully found employee
+                  description: Complete employee details returned
+                  value:
+                    id: 1
+                    employeeName: "John Doe"
+                    employeeDesignation: "Software Engineer"
+                senior_employee:
+                  summary: Senior level employee
+                  description: Example of senior-level employee data
+                  value:
+                    id: 42
+                    employeeName: "Jane Smith"
+                    employeeDesignation: "Senior Technical Lead"
+        '400':
+          description: Bad request - Invalid employee ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_id_format:
+                  summary: Invalid ID format
+                  description: Non-numeric or negative ID provided
+                  value:
+                    timestamp: "2026-03-09T10:30:00.000Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Invalid employee ID format. ID must be a positive integer."
+                    path: "/api/employees/invalid"
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                employee_not_found:
+                  summary: Employee not found
+                  description: No employee exists with the given ID
+                  value:
+                    timestamp: "2026-03-09T10:30:00.000Z"
+                    status: 404
+                    error: "Not Found"
+                    message: "Employee not found with id: 999"
+                    path: "/api/employees/999"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       summary: Delete an employee by ID
       description: Permanently removes an employee record from the system using the employee ID
