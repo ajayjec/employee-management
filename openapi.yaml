@@ -2,37 +2,30 @@ openapi: 3.0.3
 info:
   title: Employee Management API
   description: |
-    REST API for managing employee records in the EPAM Employee Management System.
-    Provides endpoints for creating, retrieving, updating, and deleting employees,
-    as well as a dashboard endpoint for aggregated analytics.
+    REST API for managing employee records in the employee management system.
+    This API provides endpoints to create and delete employee records.
   version: 1.0.0
   contact:
     name: EPAM Employee Management Team
     email: support@epam.com
   license:
-    name: Apache 2.0
-    url: https://www.apache.org/licenses/LICENSE-2.0.html
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 
 servers:
   - url: http://localhost:8080
-    description: Local Development Server
-  - url: https://api.epam.com/employee-management
-    description: Production Server
-
-tags:
-  - name: Employees
-    description: Employee CRUD operations
-  - name: Dashboard
-    description: Dashboard and analytics endpoints
+    description: Development server
+  - url: https://api.employee-management.epam.com
+    description: Production server
 
 paths:
   /api/employees:
     post:
+      summary: Create a new employee
+      description: Creates a new employee record in the system with the provided details
+      operationId: createEmployee
       tags:
         - Employees
-      summary: Create a new employee
-      description: Creates and stores a new employee record in the system.
-      operationId: createEmployee
       requestBody:
         required: true
         content:
@@ -40,44 +33,46 @@ paths:
             schema:
               $ref: '#/components/schemas/EmployeeRequest'
             examples:
-              softwareEngineer:
-                summary: Software Engineer
+              software_engineer:
+                summary: Software Engineer Example
+                description: Example of creating a software engineer employee
                 value:
-                  employeeName: "Ajay Gupta"
-                  employeeDesignation: "Lead Software Engineer"
-              qaEngineer:
-                summary: QA Engineer
+                  employeeName: "John Doe"
+                  employeeDesignation: "Software Engineer"
+              senior_developer:
+                summary: Senior Developer Example
+                description: Example of creating a senior developer employee
                 value:
                   employeeName: "Jane Smith"
-                  employeeDesignation: "QA Engineer"
+                  employeeDesignation: "Senior Developer"
       responses:
         '201':
           description: Employee created successfully
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmployeeResponse'
+                $ref: '#/components/schemas/Employee'
               examples:
-                created:
-                  summary: Created employee
+                created_employee:
+                  summary: Successfully created employee
                   value:
                     id: 1
-                    employeeName: "Ajay Gupta"
-                    employeeDesignation: "Lead Software Engineer"
+                    employeeName: "John Doe"
+                    employeeDesignation: "Software Engineer"
         '400':
-          description: Invalid request body
+          description: Bad request - Invalid input data
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                badRequest:
-                  summary: Blank name
+                validation_error:
+                  summary: Validation error
                   value:
-                    timestamp: "2026-03-06T10:30:00Z"
+                    timestamp: "2026-03-09T10:30:00.000Z"
                     status: 400
                     error: "Bad Request"
-                    message: "employeeName must not be blank"
+                    message: "Validation failed for object='employee'. Error count: 1"
                     path: "/api/employees"
         '500':
           description: Internal server error
@@ -86,77 +81,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-    get:
+  /api/employees/{id}:
+    delete:
+      summary: Delete an employee by ID
+      description: Permanently removes an employee record from the system using the employee ID
+      operationId: deleteEmployee
       tags:
         - Employees
-      summary: Get all employees
-      description: Returns a paginated, sortable list of all employees.
-      operationId: getAllEmployees
       parameters:
-        - name: page
-          in: query
-          description: Zero-based page index
+        - name: id
+          in: path
+          required: true
+          description: The unique identifier of the employee to delete
           schema:
             type: integer
-            default: 0
-        - name: size
-          in: query
-          description: Number of records per page
-          schema:
-            type: integer
-            default: 10
-        - name: sort
-          in: query
-          description: "Sort field and direction (e.g., employeeName,asc)"
-          schema:
-            type: string
-            default: "id,asc"
+            format: int64
+            minimum: 1
+          examples:
+            valid_id:
+              summary: Valid employee ID
+              value: 1
       responses:
-        '200':
-          description: Paginated list of employees
+        '204':
+          description: Employee deleted successfully (No Content)
+        '404':
+          description: Employee not found
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmployeePageResponse'
-
-  /api/employees/dashboard:
-    get:
-      tags:
-        - Dashboard
-      summary: Get employee dashboard summary
-      description: |
-        Returns an aggregated dashboard summary including total headcount,
-        designation breakdown, and recently added employees.
-      operationId: getDashboard
-      responses:
-        '200':
-          description: Dashboard summary
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EmployeeDashboardResponse'
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
-                dashboard:
-                  summary: Sample dashboard
+                employee_not_found:
+                  summary: Employee not found
                   value:
-                    totalEmployees: 42
-                    designationBreakdown:
-                      - designation: "Software Engineer"
-                        count: 18
-                      - designation: "Senior Engineer"
-                        count: 12
-                      - designation: "QA Engineer"
-                        count: 7
-                      - designation: "Engineering Manager"
-                        count: 5
-                    recentlyAdded:
-                      - id: 42
-                        employeeName: "Bob Martin"
-                        employeeDesignation: "Senior Engineer"
-                      - id: 41
-                        employeeName: "Alice Brown"
-                        employeeDesignation: "Software Engineer"
-                    generatedAt: "2026-03-06T10:30:00Z"
+                    timestamp: "2026-03-09T10:30:00.000Z"
+                    status: 404
+                    error: "Not Found"
+                    message: "Employee not found with id: 999"
+                    path: "/api/employees/999"
         '500':
           description: Internal server error
           content:
@@ -164,253 +126,103 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /api/employees/search:
-    get:
-      tags:
-        - Employees
-      summary: Search employees
-      description: Searches employees by name or designation (case-insensitive).
-      operationId: searchEmployees
-      parameters:
-        - name: keyword
-          in: query
-          required: true
-          description: Search keyword matched against name and designation
-          schema:
-            type: string
-            example: "engineer"
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 0
-        - name: size
-          in: query
-          schema:
-            type: integer
-            default: 10
-      responses:
-        '200':
-          description: Search results
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EmployeePageResponse'
-        '400':
-          description: Missing or invalid keyword
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-  /api/employees/{id}:
-    get:
-      tags:
-        - Employees
-      summary: Get employee by ID
-      description: Returns a single employee record by its unique ID.
-      operationId: getEmployeeById
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Unique employee ID
-          schema:
-            type: integer
-            format: int64
-            example: 1
-      responses:
-        '200':
-          description: Employee found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EmployeeResponse'
-        '404':
-          description: Employee not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                notFound:
-                  value:
-                    timestamp: "2026-03-06T10:30:00Z"
-                    status: 404
-                    error: "Not Found"
-                    message: "Employee with id 99 not found"
-                    path: "/api/employees/99"
-
-    put:
-      tags:
-        - Employees
-      summary: Update an employee
-      description: Updates the name and/or designation of an existing employee.
-      operationId: updateEmployee
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EmployeeRequest'
-      responses:
-        '200':
-          description: Employee updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EmployeeResponse'
-        '400':
-          description: Invalid request body
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Employee not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-    delete:
-      tags:
-        - Employees
-      summary: Delete an employee
-      description: Permanently removes an employee record by ID.
-      operationId: deleteEmployee
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '204':
-          description: Employee deleted successfully
-        '404':
-          description: Employee not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
 components:
   schemas:
+    Employee:
+      type: object
+      description: Employee entity representing a complete employee record
+      required:
+        - id
+        - employeeName
+        - employeeDesignation
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier of the employee (auto-generated)
+          example: 1
+          readOnly: true
+        employeeName:
+          type: string
+          description: Full name of the employee
+          minLength: 1
+          maxLength: 255
+          example: "John Doe"
+          pattern: "^[a-zA-Z\\s]+$"
+        employeeDesignation:
+          type: string
+          description: Job title or designation of the employee
+          minLength: 1
+          maxLength: 255
+          example: "Software Engineer"
+
     EmployeeRequest:
       type: object
+      description: Employee data required for creating a new employee record
       required:
         - employeeName
         - employeeDesignation
       properties:
         employeeName:
           type: string
-          minLength: 1
-          maxLength: 100
-          example: "Ajay Gupta"
           description: Full name of the employee
-        employeeDesignation:
-          type: string
           minLength: 1
-          maxLength: 100
-          example: "Lead Software Engineer"
-          description: Job title or designation of the employee
-
-    EmployeeResponse:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-          example: 1
-          description: Auto-generated unique identifier
-        employeeName:
-          type: string
-          example: "Ajay Gupta"
+          maxLength: 255
+          example: "John Doe"
+          pattern: "^[a-zA-Z\\s]+$"
         employeeDesignation:
           type: string
-          example: "Lead Software Engineer"
-
-    DesignationSummary:
-      type: object
-      properties:
-        designation:
-          type: string
+          description: Job title or designation of the employee
+          minLength: 1
+          maxLength: 255
           example: "Software Engineer"
-        count:
-          type: integer
-          format: int64
-          example: 18
-
-    EmployeeDashboardResponse:
-      type: object
-      properties:
-        totalEmployees:
-          type: integer
-          format: int64
-          example: 42
-          description: Total number of employees in the system
-        designationBreakdown:
-          type: array
-          description: Count of employees grouped by designation
-          items:
-            $ref: '#/components/schemas/DesignationSummary'
-        recentlyAdded:
-          type: array
-          description: Last 5 employees added to the system
-          items:
-            $ref: '#/components/schemas/EmployeeResponse'
-        generatedAt:
-          type: string
-          format: date-time
-          example: "2026-03-06T10:30:00Z"
-          description: ISO-8601 timestamp of when the dashboard was generated
-
-    EmployeePageResponse:
-      type: object
-      properties:
-        content:
-          type: array
-          items:
-            $ref: '#/components/schemas/EmployeeResponse'
-        totalElements:
-          type: integer
-          format: int64
-          example: 42
-        totalPages:
-          type: integer
-          example: 5
-        size:
-          type: integer
-          example: 10
-        number:
-          type: integer
-          example: 0
 
     ErrorResponse:
       type: object
+      description: Standard error response format for API errors
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path
       properties:
         timestamp:
           type: string
           format: date-time
-          example: "2026-03-06T10:30:00Z"
+          description: Timestamp when the error occurred (ISO 8601)
+          example: "2026-03-09T10:30:00.000Z"
         status:
           type: integer
+          description: HTTP status code
           example: 404
         error:
           type: string
+          description: Brief error description
           example: "Not Found"
         message:
           type: string
-          example: "Employee with id 99 not found"
+          description: Detailed error message
+          example: "Employee not found with id: 999"
         path:
           type: string
-          example: "/api/employees/99"
+          description: API endpoint path where the error occurred
+          example: "/api/employees/999"
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token based authentication (future implementation)
+
+security: []
+  # Future implementation: 
+  # - bearerAuth: []
+
+tags:
+  - name: Employees
+    description: Operations related to employee management
+    externalDocs:
+      description: Find out more about employee management
+      url: https://docs.epam.com/employee-management
