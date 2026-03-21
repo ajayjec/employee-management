@@ -1,5 +1,6 @@
 package com.epam.employee_management.service;
 
+import com.epam.employee_management.exception.EmployeeNotFoundException;
 import com.epam.employee_management.model.Employee;
 import com.epam.employee_management.repository.EmployeeRepository;
 import org.springframework.stereotype.Service;
@@ -30,5 +31,19 @@ public class EmployeeService {
      */
     public Employee createEmployee(Employee employee) {
         return employeeRepository.save(employee);
+    }
+
+    /**
+     * Deletes an employee record by its unique ID.
+     * Throws {@link EmployeeNotFoundException} if the employee does not exist.
+     *
+     * @param id the unique identifier of the employee to delete
+     * @throws EmployeeNotFoundException when no employee is found for the given ID
+     */
+    public void deleteEmployee(Long id) {
+        if (!employeeRepository.existsById(id)) {
+            throw new EmployeeNotFoundException(id);
+        }
+        employeeRepository.deleteById(id);
     }
 }

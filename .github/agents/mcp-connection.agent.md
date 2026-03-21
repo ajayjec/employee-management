@@ -16,3 +16,7 @@ Do not perform any other tasks or actions outside of this scope.
   3. Test the API endpoints of the MCP server to ensure they are responsive.
   4. Report any issues encountered during the verification process and suggest possible solutions.
 ```
+## Manual Mode — 
+existing behaviour (user-invoked, interactive, lists all servers, asks which to verify)
+## Automated Mode — 
+called by orchestrator, validates all servers silently, returns structured JSON-like health result ({server: "...", status: "healthy|degraded|down", latencyMs: ..., error: "..."})
